@@ -1,0 +1,81 @@
+{
+  "resourceType": "QuestionnaireResponse",
+  "questionnaire": "http://example.org/fhir/Questionnaire/dialysis-incenter-hd",
+  "status": "in-progress",
+  "subject": {
+    "reference": "Patient/pat-1"
+  },
+  "authored": "2026-11-25T10:30:00Z",
+  "author": {
+    "reference": "Practitioner/prac-1"
+  },
+  "extension": [
+    {
+      "url": "http://hl7.org/fhir/us/davinci-dtr/StructureDefinition/qr-context",
+      "valueReference": {
+        "reference": "ServiceRequest/ord-1-hd"
+      }
+    },
+    {
+      "url": "http://hl7.org/fhir/us/davinci-dtr/StructureDefinition/qr-context",
+      "valueReference": {
+        "reference": "Coverage/cov-1"
+      }
+    }
+  ],
+  "item": [
+    {
+      "linkId": "dx",
+      "text": "Primary diagnosis",
+      "answer": [
+        {
+          "valueCoding": {
+            "system": "http://hl7.org/fhir/sid/icd-10-cm",
+            "code": "N18.6",
+            "display": "End stage renal disease"
+          },
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/us/davinci-dtr/StructureDefinition/information-origin",
+              "extension": [
+                {
+                  "url": "source",
+                  "valueCode": "auto"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "egfr",
+      "text": "Most recent eGFR (mL/min/1.73 m2)",
+      "answer": [
+        {
+          "valueDecimal": 9,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/us/davinci-dtr/StructureDefinition/information-origin",
+              "extension": [
+                {
+                  "url": "source",
+                  "valueCode": "auto"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "egfr-date",
+      "text": "Date of eGFR result",
+      "answer": [
+        {
+          "valueDate": "2026-11-10"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "resourceType": "QuestionnaireResponse",
+  "questionnaire": "http://example.org/fhir/Questionnaire/esa-retacrit|1.0",
+  "status": "completed",
+  "subject": {
+    "reference": "Patient/pat-1"
+  },
+  "authored": "2026-11-25T11:00:00Z",
+  "author": {
+    "reference": "Practitioner/prac-1"
+  },
+  "extension": [
+    {
+      "url": "http://hl7.org/fhir/us/davinci-dtr/StructureDefinition/qr-context",
+      "valueReference": {
+        "reference": "MedicationRequest/ord-1-retacrit"
+      }
+    },
+    {
+      "url": "http://hl7.org/fhir/us/davinci-dtr/StructureDefinition/qr-context",
+      "valueReference": {
+        "reference": "Coverage/cov-1"
+      }
+    }
+  ],
+  "item": [
+    {
+      "linkId": "hgb",
+      "text": "Most recent hemoglobin (g/dL)",
+      "answer": [
+        {
+          "valueQuantity": {
+            "value": 9.4,
+            "unit": "g/dL",
+            "system": "http://unitsofmeasure.org",
+            "code": "g/dL"
+          },
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/us/davinci-dtr/StructureDefinition/information-origin",
+              "extension": [
+                {
+                  "url": "source",
+                  "valueCode": "auto"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "hgb-date",
+      "text": "Date of hemoglobin result",
+      "answer": [
+        {
+          "valueDateTime": "2026-11-18T08:15:00Z"
+        }
+      ]
+    },
+    {
+      "linkId": "iron-replete",
+      "text": "Iron stores adequate (TSAT >= 20%, ferritin >= 100)",
+      "answer": [
+        {
+          "valueBoolean": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/us/davinci-dtr/StructureDefinition/information-origin",
+              "extension": [
+                {
+                  "url": "source",
+                  "valueCode": "override"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "dose",
+      "text": "Planned dose (units per session)",
+      "answer": [
+        {
+          "valueInteger": 4000
+        }
+      ]
+    }
+  ]
+}

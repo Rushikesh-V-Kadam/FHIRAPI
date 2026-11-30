@@ -1,0 +1,28 @@
+{
+  "resourceType": "QuestionnaireResponse",
+  "questionnaire": "http://example.org/fhir/Questionnaire/home-dialysis-training",
+  "status": "in-progress",
+  "subject": {
+    "reference": "Patient/pat-2"
+  },
+  "authored": "2026-11-25T12:00:00Z",
+  "extension": [
+    {
+      "url": "http://hl7.org/fhir/us/davinci-dtr/StructureDefinition/qr-context",
+      "valueReference": {
+        "reference": "ServiceRequest/ord-2-training"
+      }
+    }
+  ],
+  "item": [
+    {
+      "linkId": "training-sessions",
+      "text": "Training sessions requested",
+      "answer": [
+        {
+          "valueInteger": 12
+        }
+      ]
+    }
+  ]
+}

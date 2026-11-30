@@ -5,6 +5,9 @@ namespace FHIRAPI.Models.Fhir;
 /// </summary>
 public class Identifier
 {
+    /// <summary>Purpose of the identifier: usual | official | temp | secondary | old.</summary>
+    public string? Use { get; set; }
+
     /// <summary>Kind of identifier, e.g. v2-0203 "MR" (medical record number).</summary>
     public CodeableConcept? Type { get; set; }
 

@@ -1,0 +1,5 @@
+{
+  "resourceType": "QuestionnaireResponse",
+  "status": "in-progress",
+  "questionnaire": "http://example.org/fhir/Questionnaire/dialysis-incenter-hd"
+}

@@ -3,6 +3,9 @@ using FHIRAPI.Constants;
 using FHIRAPI.Helpers;
 using FHIRAPI.Models.Ehr;
 using FHIRAPI.Models.Fhir;
+using Microsoft.Extensions.Options;
+using System.Net;
+using System.Text;
 
 namespace FHIRAPI.Mapping;
 
@@ -13,11 +16,13 @@ namespace FHIRAPI.Mapping;
 public class AdministrativeMapper
 {
     private readonly CodeSystemMapper _codes;
+    private readonly FhirServerSettings _settings;
 
     /// <summary>Created by dependency injection.</summary>
-    public AdministrativeMapper(CodeSystemMapper codes)
+    public AdministrativeMapper(CodeSystemMapper codes, IOptions<FhirServerSettings> settings)
     {
         _codes = codes;
+        _settings = settings.Value;
     }
 
     /// <summary>EHR patient -> US Core Patient (MRN, name, contact, address, race, ethnicity).</summary>
@@ -34,13 +39,20 @@ public class AdministrativeMapper
 
         if (!string.IsNullOrEmpty(source.Mrn))
         {
-            // CLIENT-EHR: the client has no identifier system for its MRNs, so the MRN is sent without a "system"
-            // (Identifier.system is 0..1 in FHIR R4). TODO: add the system if a real payer requires it (US Core asks for one).
-            patient.Identifier.Add(new Identifier
+            // US Core Patient requires identifier.system (1..1). The MRN system comes from the setting FhirServer:MrnSystem.
+            // CLIENT-EHR: when the setting is empty the MRN is sent without a "system" (Identifier.system is 0..1 in
+            // FHIR R4), which fails US Core validation. TODO: set FhirServer:MrnSystem to the client's MRN system.
+            var mrnIdentifier = new Identifier
             {
+                Use = "usual",
                 Type = new CodeableConcept(CodeSystems.V2IdentifierType, "MR", "Medical record number"),
                 Value = source.Mrn
-            });
+            };
+            if (!string.IsNullOrWhiteSpace(_settings.MrnSystem))
+            {
+                mrnIdentifier.System = _settings.MrnSystem.Trim();
+            }
+            patient.Identifier.Add(mrnIdentifier);
         }
 
         var name = new HumanName { Use = "official", Family = source.LastName };
@@ -58,7 +70,49 @@ public class AdministrativeMapper
 
         if (source.Race != null) patient.Extension.Add(RaceOrEthnicity(FhirProfiles.UsCoreRace, source.Race));
         if (source.Ethnicity != null) patient.Extension.Add(RaceOrEthnicity(FhirProfiles.UsCoreEthnicity, source.Ethnicity));
+
+        // Human-readable summary, so the validator does not give the best-practice warning dom-6.
+        patient.Text = PatientNarrative(patient, source.Mrn);
         return patient;
+    }
+
+    /// <summary>
+    /// Builds the Patient narrative (Patient.text) from the mapped data: name, MRN, gender and birth date.
+    /// Every value is HTML-encoded, so names with characters such as &amp; or &lt; keep the XHTML valid.
+    /// </summary>
+    private static Narrative PatientNarrative(Patient patient, string? mrn)
+    {
+        var html = new StringBuilder();
+        html.Append("<div xmlns=\"http://www.w3.org/1999/xhtml\">");
+
+        string displayName = string.Empty;
+        if (patient.Name.Count > 0)
+        {
+            HumanName name = patient.Name[0];
+            string given = string.Join(" ", name.Given);
+            displayName = (given + " " + (name.Family ?? string.Empty)).Trim();
+        }
+        if (string.IsNullOrEmpty(displayName))
+        {
+            displayName = "Patient " + (patient.Id ?? string.Empty);
+        }
+        html.Append("<p><b>").Append(WebUtility.HtmlEncode(displayName)).Append("</b></p>");
+
+        if (!string.IsNullOrEmpty(mrn))
+        {
+            html.Append("<p>MRN: ").Append(WebUtility.HtmlEncode(mrn)).Append("</p>");
+        }
+        if (!string.IsNullOrEmpty(patient.Gender))
+        {
+            html.Append("<p>Gender: ").Append(WebUtility.HtmlEncode(patient.Gender)).Append("</p>");
+        }
+        if (!string.IsNullOrEmpty(patient.BirthDate))
+        {
+            html.Append("<p>Birth date: ").Append(WebUtility.HtmlEncode(patient.BirthDate)).Append("</p>");
+        }
+
+        html.Append("</div>");
+        return new Narrative { Status = "generated", Div = html.ToString() };
     }
 
     /// <summary>

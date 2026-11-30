@@ -254,8 +254,11 @@ Accept: application/fhir+json
   "resourceType": "Patient",
   "id": "pat-1",
   "meta": { "profile": [ "http://hl7.org/fhir/us/core/StructureDefinition/us-core-patient" ] },
+  "text": { "status": "generated", "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Alex Rivera</b></p><p>MRN: MRN-000123</p>...</div>" },
   "identifier": [ {
+    "use": "usual",
     "type": { "coding": [ { "system": "http://terminology.hl7.org/CodeSystem/v2-0203", "code": "MR", "display": "Medical record number" } ] },
+    "system": "<FhirServer:MrnSystem>",
     "value": "MRN-000123"
   } ],
   "active": true,
@@ -863,7 +866,7 @@ Each class lives in its own file, with the same name as the class.
 | Folder | What's inside |
 |---|---|
 | `Program.cs` | Dependency-injection wiring and the request pipeline, nothing else |
-| `Configuration/` | One settings class per `appsettings.json` section (`EhrSettings`, `FhirServerSettings`, `StorageSettings`, `SecuritySettings`). There are no identifier-system settings: the MRN, document id, member id and payer id are sent without a "system" (`Identifier.system` is 0..1 in FHIR R4); one can be added later if a real payer requires it |
+| `Configuration/` | One settings class per `appsettings.json` section (`EhrSettings`, `FhirServerSettings`, `StorageSettings`, `SecuritySettings`). `FhirServer:MrnSystem` is the identifier system of the client's MRNs (Patient.identifier.system, required by US Core Patient); when empty the MRN is sent without a system and US Core validation fails. appsettings.json has HL7's example OID (`urn:oid:2.16.840.1.113883.19.5`) as a temporary value; replace it with the client's real MRN system. Patient also gets a generated narrative (`text`: name, MRN, gender, birth date) so the dom-6 best-practice warning does not appear. The document id, member id and payer id are still sent without a "system" (`Identifier.system` is 0..1 in FHIR R4); one can be added later if a real payer requires it |
 | `Constants/` | URIs and fixed values: code systems, profiles, DTR extension URLs, issue codes, headers, default scopes |
 | `Controllers/` | One controller per area: `MetadataController`; the FHIR read and search actions, one per resource type, in `FhirAdministrativeController` (Patient, Coverage, Practitioner, PractitionerRole, Organization, Location), `FhirOrderController` (ServiceRequest, MedicationRequest, Encounter) and `FhirClinicalController` (Observation, Condition, Procedure, DocumentReference, Binary), sharing `FhirResourceControllerBase`; `FhirUnsupportedTypeController` (OperationOutcome for other types); `QuestionnaireResponseController`, `SmartAuthController`, `InternalController` |
 | `Middleware/` | `FhirExceptionHandler` (every error → OperationOutcome, so controllers have no try/catch), correlation id middleware and handler |

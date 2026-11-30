@@ -1,0 +1,7 @@
+{
+  "resourceType": "QuestionnaireResponse",
+  "status": "in-progress",
+  "subject": {
+    "reference": "Practitioner/prac-1"
+  }
+}
