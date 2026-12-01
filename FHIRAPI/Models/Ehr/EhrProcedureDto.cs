@@ -23,6 +23,12 @@ public class EhrProcedureDto
     /// <summary>Procedure code, e.g. 90999. Sent without a code system (the client sends none).</summary>
     public string? ProcedureCode { get; set; }
 
+    /// <summary>
+    /// Code system of ProcedureCode: CPT, HCPCS, SNOMED (or a full system URI). Optional.
+    /// CLIENT-EHR: the client does not send it yet; until it does, the code is sent without a system.
+    /// </summary>
+    public string? ProcedureCodeSystem { get; set; }
+
     /// <summary>Procedure name, e.g. HEMODIALYSIS IN CENTER/COMPOSITE.</summary>
     public string? ProcedureName { get; set; }
 

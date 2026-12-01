@@ -26,6 +26,13 @@ public class EhrConditionDto
     /// </summary>
     public string? DiagnosisCode { get; set; }
 
+    /// <summary>
+    /// Code system of DiagnosisCode: ICD10CM or ICD9CM (or a full system URI). Optional.
+    /// CLIENT-EHR: the client does not send it yet; until it does, the code is sent without a system and the validator
+    /// warns "Coding has no system". Requested from the client.
+    /// </summary>
+    public string? DiagnosisCodeSystem { get; set; }
+
     /// <summary>Diagnosis text, e.g. PAIN IN LEG, UNSPECIFIED.</summary>
     public string? DiagnosisDescription { get; set; }
 

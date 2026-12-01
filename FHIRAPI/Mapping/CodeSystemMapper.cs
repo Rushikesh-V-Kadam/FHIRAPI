@@ -18,6 +18,8 @@ public class CodeSystemMapper
         ["RXNORM"] = CodeSystems.RxNorm,
         ["ICD10CM"] = CodeSystems.Icd10Cm,
         ["ICD-10-CM"] = CodeSystems.Icd10Cm,
+        ["ICD9CM"] = CodeSystems.Icd9Cm,
+        ["ICD-9-CM"] = CodeSystems.Icd9Cm,
         ["LOINC"] = CodeSystems.Loinc,
         ["SNOMED"] = CodeSystems.Snomed,
         ["NUCC"] = CodeSystems.Nucc,

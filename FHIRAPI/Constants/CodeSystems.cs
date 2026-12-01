@@ -10,6 +10,7 @@ public static class CodeSystems
     public const string Hcpcs = "https://bluebutton.cms.gov/resources/codesystem/hcpcs";
     public const string Loinc = "http://loinc.org";
     public const string Icd10Cm = "http://hl7.org/fhir/sid/icd-10-cm";
+    public const string Icd9Cm = "http://hl7.org/fhir/sid/icd-9-cm";
     public const string Snomed = "http://snomed.info/sct";
     public const string RxNorm = "http://www.nlm.nih.gov/research/umls/rxnorm";
     public const string Nucc = "http://nucc.org/provider-taxonomy";

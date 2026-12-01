@@ -26,6 +26,12 @@ public class EhrObservationDto
     /// <summary>Test code, e.g. 2502-3. Sent without a code system (the client sends none).</summary>
     public string? LabTestCode { get; set; }
 
+    /// <summary>
+    /// Code system of LabTestCode: LOINC (or a full system URI). Optional.
+    /// CLIENT-EHR: the client does not send it yet; until it does, the code is sent without a system.
+    /// </summary>
+    public string? LabTestCodeSystem { get; set; }
+
     /// <summary>Test name, e.g. IRON SATURATION (% IRON).</summary>
     public string? LabTestName { get; set; }
 

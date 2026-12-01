@@ -56,10 +56,10 @@ public class ClinicalMapper
         return encounter;
     }
 
-    // CLIENT-EHR: the client's rows have no code system for lab, diagnosis and procedure codes, so the codes are sent
-    // without a system (Coding.system is 0..1 in FHIR R4).
-    // TODO: when the client confirms the code systems (e.g. LOINC for labs, CPT for procedures, ICD-10 for diagnoses),
-    // send them: payer DTR forms usually look data up by system|code.
+    // CLIENT-EHR: the client's rows have no code system for lab, diagnosis and procedure codes yet. Each row now has an
+    // optional code-system field (LabTestCodeSystem, DiagnosisCodeSystem, ProcedureCodeSystem): when the client sends it,
+    // the code gets that system; until then the code is sent without a system (Coding.system is 0..1 in FHIR R4).
+    // The system is never guessed from the code's format (the client mixes ICD-10 and ICD-9 codes).
 
     /// <summary>FHIR observation-status codes (Observation.status, 1..1).</summary>
     private static readonly HashSet<string> ObservationStatuses = new HashSet<string>(StringComparer.Ordinal)
@@ -90,7 +90,7 @@ public class ClinicalMapper
         // CLIENT-EHR: the client's rows have no id yet; the Observation is then sent without an id.
         observation.Id = EmptyToNull(source.ObservationId);
         observation.Status = KnownCodeOr(source.LabStatus, ObservationStatuses, "unknown");
-        observation.Code = CodeWithoutSystem(source.LabTestCode, source.LabTestName);
+        observation.Code = CodeWithOptionalSystem(source.LabTestCode, source.LabTestCodeSystem, source.LabTestName);
         observation.Subject = new ResourceReference("Patient", RowPatient(source.PatientId, patientId));
         // CLIENT-EHR: EffectiveDate is US Central time without a zone; the zone is added.
         observation.EffectiveDateTime = EhrDateTime.ToFhir(source.EffectiveDate);
@@ -116,6 +116,20 @@ public class ClinicalMapper
         {
             observation.DataAbsentReason = new CodeableConcept(CodeSystems.DataAbsentReason, "unknown");
         }
+
+        // Human-readable summary, so the validator does not give the best-practice warning dom-6.
+        string? resultText = value;
+        if (value != null && !string.IsNullOrWhiteSpace(source.LabUnit))
+        {
+            resultText = value + " " + source.LabUnit.Trim();
+        }
+        observation.Text = NarrativeBuilder.Create(
+            "Lab result",
+            "Test", EmptyToNull(source.LabTestName),
+            "Code", EmptyToNull(source.LabTestCode),
+            "Result", resultText,
+            "Status", observation.Status,
+            "Date", observation.EffectiveDateTime);
         return observation;
     }
 
@@ -128,8 +142,8 @@ public class ClinicalMapper
         Condition condition = new Condition();
         // CLIENT-EHR: the client's rows have no id yet; the Condition is then sent without an id.
         condition.Id = EmptyToNull(source.ConditionId);
-        // CLIENT-EHR: the client mixes ICD-10 and ICD-9 codes and sends no code system.
-        condition.Code = CodeWithoutSystem(source.DiagnosisCode, source.DiagnosisDescription);
+        // CLIENT-EHR: the client mixes ICD-10 and ICD-9 codes; the system is used only when the row sends DiagnosisCodeSystem.
+        condition.Code = CodeWithOptionalSystem(source.DiagnosisCode, source.DiagnosisCodeSystem, source.DiagnosisDescription);
         condition.Subject = new ResourceReference("Patient", RowPatient(source.PatientId, patientId));
         condition.AddProfile(FhirProfiles.Condition);
 
@@ -145,6 +159,14 @@ public class ClinicalMapper
             category = "encounter-diagnosis";
         }
         condition.Category.Add(new CodeableConcept(CodeSystems.ConditionCategory, category));
+
+        // Human-readable summary, so the validator does not give the best-practice warning dom-6.
+        condition.Text = NarrativeBuilder.Create(
+            "Condition",
+            "Diagnosis", EmptyToNull(source.DiagnosisDescription),
+            "Code", EmptyToNull(source.DiagnosisCode),
+            "Clinical status", status,
+            "Category", category);
         return condition;
     }
 
@@ -158,7 +180,7 @@ public class ClinicalMapper
         // CLIENT-EHR: the client sends ProcedureID as null for now; the Procedure is then sent without an id.
         procedure.Id = EmptyToNull(source.ProcedureId);
         procedure.Status = KnownCodeOr(source.ProcedureStatus, ProcedureStatuses, "unknown");
-        procedure.Code = CodeWithoutSystem(source.ProcedureCode, source.ProcedureName);
+        procedure.Code = CodeWithOptionalSystem(source.ProcedureCode, source.ProcedureCodeSystem, source.ProcedureName);
         procedure.Subject = new ResourceReference("Patient", RowPatient(source.PatientId, patientId));
         // CLIENT-EHR: PerformedDateTime is US Central time without a zone; the zone is added.
         procedure.PerformedDateTime = EhrDateTime.ToFhir(source.PerformedDateTime);
@@ -174,6 +196,14 @@ public class ClinicalMapper
             performer.Actor = actor;
             procedure.Performer.Add(performer);
         }
+
+        // Human-readable summary, so the validator does not give the best-practice warning dom-6.
+        procedure.Text = NarrativeBuilder.Create(
+            "Procedure",
+            "Procedure", EmptyToNull(source.ProcedureName),
+            "Code", EmptyToNull(source.ProcedureCode),
+            "Status", procedure.Status,
+            "Performed", procedure.PerformedDateTime);
         return procedure;
     }
 
@@ -189,6 +219,21 @@ public class ClinicalMapper
         }
         CodeableConcept concept = new CodeableConcept(null, code.Trim(), text);
         concept.Text = text;
+        return concept;
+    }
+
+    /// <summary>
+    /// A code with its code system when the EHR row sends one (short name such as ICD10CM, or a full URI), otherwise
+    /// a code without a system. The EHR text is used as display and text.
+    /// </summary>
+    private CodeableConcept CodeWithOptionalSystem(string? code, string? codeSystem, string? display)
+    {
+        CodeableConcept concept = CodeWithoutSystem(code, display);
+        string? systemUri = _codes.ToSystemUri(EmptyToNull(codeSystem));
+        if (systemUri != null && concept.Coding.Count > 0)
+        {
+            concept.Coding[0].System = systemUri;
+        }
         return concept;
     }
 
