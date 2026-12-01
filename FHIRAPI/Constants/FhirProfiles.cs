@@ -15,7 +15,11 @@ public static class FhirProfiles
     public const string Organization = UsCore + "us-core-organization";
     public const string Location = UsCore + "us-core-location";
     public const string Encounter = UsCore + "us-core-encounter";
-    public const string Condition = UsCore + "us-core-condition";
+    // US Core 5.0.0 split the old "us-core-condition" profile into these two; the old URL no longer exists in US Core.
+    /// <summary>Condition with category problem-list-item or health-concern.</summary>
+    public const string ConditionProblems = UsCore + "us-core-condition-problems-health-concerns";
+    /// <summary>Condition with category encounter-diagnosis.</summary>
+    public const string ConditionEncounterDiagnosis = UsCore + "us-core-condition-encounter-diagnosis";
     public const string Procedure = UsCore + "us-core-procedure";
     public const string ObservationLab = UsCore + "us-core-observation-lab";
     public const string VitalSigns = "http://hl7.org/fhir/StructureDefinition/vitalsigns";

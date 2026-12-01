@@ -145,7 +145,6 @@ public class ClinicalMapper
         // CLIENT-EHR: the client mixes ICD-10 and ICD-9 codes; the system is used only when the row sends DiagnosisCodeSystem.
         condition.Code = CodeWithOptionalSystem(source.DiagnosisCode, source.DiagnosisCodeSystem, source.DiagnosisDescription);
         condition.Subject = new ResourceReference("Patient", RowPatient(source.PatientId, patientId));
-        condition.AddProfile(FhirProfiles.Condition);
 
         string? status = EmptyToNull(source.DiagnosisStatus);
         if (status != null && ConditionClinicalStatuses.Contains(status.ToLowerInvariant()))
@@ -159,6 +158,16 @@ public class ClinicalMapper
             category = "encounter-diagnosis";
         }
         condition.Category.Add(new CodeableConcept(CodeSystems.ConditionCategory, category));
+
+        // US Core has one Condition profile per category (the old us-core-condition profile no longer exists).
+        if (category == "encounter-diagnosis")
+        {
+            condition.AddProfile(FhirProfiles.ConditionEncounterDiagnosis);
+        }
+        else
+        {
+            condition.AddProfile(FhirProfiles.ConditionProblems);
+        }
 
         // Human-readable summary, so the validator does not give the best-practice warning dom-6.
         condition.Text = NarrativeBuilder.Create(
