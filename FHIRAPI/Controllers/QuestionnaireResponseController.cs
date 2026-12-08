@@ -14,7 +14,7 @@ namespace FHIRAPI.Controllers;
 
 /// <summary>
 /// DTR forms (FHIR QuestionnaireResponse), stored by this API in the EHR database (table PA_QUESTIONNAIRE_RESPONSE) through the
-/// client EHR's APIs GET Enterprise/getpasquestdtl and POST Enterprise/savepasquest, and copied to the EHR chart:
+/// client EHR's APIs GET Enterprise/getpasquestdtl and POST Enterprise/savepasquest (used for both POST and PUT):
 ///   POST /fhir/r4/QuestionnaireResponse        create (server assigns the id)
 ///   PUT  /fhir/r4/QuestionnaireResponse/{id}   create or update with a known id
 ///   GET  /fhir/r4/QuestionnaireResponse/{id}   read one form

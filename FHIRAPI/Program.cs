@@ -56,7 +56,6 @@ builder.Services.AddSingleton<CodeSystemMapper>();
 builder.Services.AddSingleton<AdministrativeMapper>();
 builder.Services.AddSingleton<OrderMapper>();
 builder.Services.AddSingleton<ClinicalMapper>();
-builder.Services.AddSingleton<QuestionnaireResponseMapper>();
 
 // ---------------------------------------------------------------- 4. FHIR services (one instance per request)
 builder.Services.AddScoped<FhirReadService>();

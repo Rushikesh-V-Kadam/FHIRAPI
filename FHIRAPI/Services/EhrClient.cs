@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using FHIRAPI.Helpers;
@@ -90,34 +89,6 @@ public class EhrClient : IEhrClient
 
     public Task<EhrDocumentContentDto?> GetDocumentContentAsync(string documentId, CancellationToken ct) =>
         GetAsync<EhrDocumentContentDto>($"api/documents/{Esc(documentId)}/content", ct);
-
-    // ------------------------------------------------------------------ write-back
-
-    public async Task<EhrQuestionnaireResponseDto> SaveQuestionnaireResponseAsync(EhrQuestionnaireResponseDto form, CancellationToken ct)
-    {
-        var isNew = string.IsNullOrEmpty(form.ResponseId);
-        var path = isNew
-            ? $"api/patients/{Esc(form.PatientId)}/questionnaire-responses"
-            : $"api/patients/{Esc(form.PatientId)}/questionnaire-responses/{Esc(form.ResponseId)}";
-
-        try
-        {
-            using var response = isNew
-                ? await _http.PostAsJsonAsync(path, form, Json, ct)
-                : await _http.PutAsJsonAsync(path, form, Json, ct);
-
-            if (!response.IsSuccessStatusCode)
-                throw new EhrException($"EHR {(isNew ? "POST" : "PUT")} {path} returned {(int)response.StatusCode}");
-
-            // The EHR returns its copy with the ResponseId it assigned; keep ours if the body is empty
-            var saved = await ReadBodyAsync<EhrQuestionnaireResponseDto>(response, ct);
-            return saved != null && !string.IsNullOrEmpty(saved.ResponseId) ? saved : form;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-        {
-            throw new EhrException($"EHR {path} could not be reached: {ex.Message}", ex);
-        }
-    }
 
     // ------------------------------------------------------------------ helpers
 
@@ -212,18 +183,6 @@ public class EhrClient : IEhrClient
         {
             throw new EhrException($"EHR GET {path} returned data that could not be read: {ex.Message}", ex);
         }
-    }
-
-    /// <summary>Reads a JSON body (unwrapping the client's format); returns null when the body or the entity is empty.</summary>
-    private static async Task<T?> ReadBodyAsync<T>(HttpResponseMessage response, CancellationToken ct) where T : class
-    {
-        string text = await response.Content.ReadAsStringAsync(ct);
-        JsonNode? entity = EhrResponse.Unwrap(text, "EHR " + response.RequestMessage?.Method + " " + response.RequestMessage?.RequestUri?.AbsolutePath);
-        if (entity == null)
-        {
-            return null;
-        }
-        return Deserialize<T>(entity, response.RequestMessage?.RequestUri?.AbsolutePath ?? string.Empty);
     }
 
     /// <summary>URL-encodes a path segment.</summary>

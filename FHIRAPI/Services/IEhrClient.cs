@@ -27,7 +27,4 @@ public interface IEhrClient
     Task<List<EhrDocumentDto>> GetDocumentsAsync(string patientId, string? typeCode, CancellationToken ct);
     Task<EhrDocumentDto?> GetDocumentAsync(string documentId, CancellationToken ct);
     Task<EhrDocumentContentDto?> GetDocumentContentAsync(string documentId, CancellationToken ct);
-
-    /// <summary>Writes a DTR form to the EHR (POST when new, PUT when ResponseId is set). Returns the EHR's copy.</summary>
-    Task<EhrQuestionnaireResponseDto> SaveQuestionnaireResponseAsync(EhrQuestionnaireResponseDto form, CancellationToken ct);
 }

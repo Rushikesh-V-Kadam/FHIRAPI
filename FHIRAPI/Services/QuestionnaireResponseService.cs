@@ -5,7 +5,6 @@ using FHIRAPI.Configuration;
 using FHIRAPI.Constants;
 using FHIRAPI.Exceptions;
 using FHIRAPI.Helpers;
-using FHIRAPI.Mapping;
 using FHIRAPI.Models.Fhir;
 using FHIRAPI.Repositories.Interfaces;
 
@@ -14,27 +13,23 @@ namespace FHIRAPI.Services;
 /// <summary>
 /// Saves and reads DTR forms (FHIR QuestionnaireResponse).
 ///
-/// Saving a form does three things:
+/// Saving a form does two things:
 ///   1. checks the body (must be a QuestionnaireResponse with subject = Patient/{id});
-///   2. writes a flattened copy to the EHR (so clinicians see the form in the chart);
-///   3. stores the complete FHIR JSON in table PA_QUESTIONNAIRE_RESPONSE (the source of truth for FHIR reads).
-/// If the EHR is down the form is still stored, with EhrSyncStatus = "FAILED", so no data is lost.
+///   2. stores the complete FHIR JSON in table PA_QUESTIONNAIRE_RESPONSE (the source of truth for FHIR reads).
+/// CLIENT-EHR: the client has one save API (POST Enterprise/savepasquest, insert or update by ResponseID), so both FHIR
+/// create (POST) and FHIR update (PUT) use it. There is no separate copy to the EHR chart: the saved row is the EHR's copy.
 /// </summary>
 public class QuestionnaireResponseService
 {
     private readonly IQuestionnaireResponseRepository _repository;
-    private readonly IEhrClient _ehr;
-    private readonly QuestionnaireResponseMapper _mapper;
     private readonly FhirServerSettings _server;
     private readonly ILogger<QuestionnaireResponseService> _logger;
 
     /// <summary>Created by dependency injection.</summary>
-    public QuestionnaireResponseService(IQuestionnaireResponseRepository repository, IEhrClient ehr,
-        QuestionnaireResponseMapper mapper, IOptions<FhirServerSettings> server, ILogger<QuestionnaireResponseService> logger)
+    public QuestionnaireResponseService(IQuestionnaireResponseRepository repository,
+        IOptions<FhirServerSettings> server, ILogger<QuestionnaireResponseService> logger)
     {
         _repository = repository;
-        _ehr = ehr;
-        _mapper = mapper;
         _server = server.Value;
         _logger = logger;
     }
@@ -76,7 +71,13 @@ public class QuestionnaireResponseService
         var orderId = FindContextId(form, isCoverage: false);
         var coverageId = FindContextId(form, isCoverage: true);
 
-        var existing = await _repository.GetAsync(id, ct);
+        // PUT: the stored form says whether this is a create (201) or an update (200), and keeps its order / coverage.
+        // POST: the id was generated above, so no form can have it and the EHR is not asked.
+        QuestionnaireResponseRecord? existing = null;
+        if (idFromUrl != null)
+        {
+            existing = await _repository.GetAsync(id, ct);
+        }
         var fullJson = json.ToJsonString();
 
         var record = new QuestionnaireResponseRecord
@@ -88,26 +89,15 @@ public class QuestionnaireResponseService
             QuestionnaireUrl = form.Questionnaire?.Split('|')[0],
             Status = form.Status,
             ResourceJson = fullJson,
-            EhrResponseId = existing?.EhrResponseId
+            // CLIENT-EHR: EHRResponseID and EHRSyncStatus stay in the client's table and API. They described the separate
+            // chart copy, which no longer exists: a saved row is always in the EHR, so the status is SENT.
+            EhrResponseId = existing?.EhrResponseId,
+            EhrSyncStatus = "SENT"
         };
 
-        // 2. Copy to the EHR (failure is logged, not fatal) --------------------------------------
-        try
-        {
-            var ehrForm = _mapper.ToEhr(form, fullJson, patientId, record.OrderId, record.CoverageId, record.EhrResponseId);
-            var saved = await _ehr.SaveQuestionnaireResponseAsync(ehrForm, ct);
-            record.EhrResponseId = string.IsNullOrEmpty(saved.ResponseId) ? record.EhrResponseId : saved.ResponseId;
-            record.EhrSyncStatus = "SENT";
-        }
-        catch (EhrException ex)
-        {
-            record.EhrSyncStatus = "FAILED";
-            _logger.LogWarning(ex, "QuestionnaireResponse {Id} stored, but the EHR write-back failed", id);
-        }
-
-        // 3. Store (EHR database through the EHR data API, or memory) -------------------------------
+        // 2. Store (EHR database through the EHR data API, or memory) -------------------------------
         await _repository.SaveAsync(record, ct);
-        _logger.LogInformation("AUDIT write QuestionnaireResponse/{Id} patient={PatientId} ehr={Sync}", id, patientId, record.EhrSyncStatus);
+        _logger.LogInformation("AUDIT write QuestionnaireResponse/{Id} patient={PatientId}", id, patientId);
 
         return (record, existing == null);
     }

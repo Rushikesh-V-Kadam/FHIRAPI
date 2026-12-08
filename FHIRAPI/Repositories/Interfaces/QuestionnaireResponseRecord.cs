@@ -39,11 +39,11 @@ public class QuestionnaireResponseRecord
     [JsonPropertyName("ResourceJSON")]
     public string ResourceJson { get; set; } = string.Empty;
 
-    /// <summary>Id the EHR gave its copy of the form (needed to update the EHR copy later).</summary>
+    /// <summary>Not used any more (it was the id of a separate chart copy). Null for new forms; the value of an older form is kept.</summary>
     [JsonPropertyName("EHRResponseID")]
     public string? EhrResponseId { get; set; }
 
-    /// <summary>"SENT" when the EHR copy is up to date, "FAILED" when the EHR write-back failed (retry later).</summary>
+    /// <summary>Always "SENT": the saved row is the EHR's copy. Older rows may have PENDING or FAILED.</summary>
     [JsonPropertyName("EHRSyncStatus")]
     public string EhrSyncStatus { get; set; } = "PENDING";
 
