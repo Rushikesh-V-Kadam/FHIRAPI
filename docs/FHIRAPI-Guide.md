@@ -428,12 +428,11 @@ With `_include`, the Bundle has the match first, then the included resources wit
 DTR app ──POST/PUT──> QuestionnaireResponseController
                          │ 1. validate: resourceType, subject = Patient/{id}, token patient
                          │ 2. read qr-context → orderId, coverageId
-                         │ 3. copy to the EHR chart (flattened, one row per answer) → EHR_SYNC_STATUS = SENT / FAILED
-                         │ 4. PUT to the EHR data API → table PA_QUESTIONNAIRE_RESPONSE (full FHIR JSON in a CLOB)
+                         │ 3. POST to the client EHR API (Enterprise/savepasquest) → table PA_QUESTIONNAIRE_RESPONSE (full FHIR JSON in a CLOB)
                          └──> 201 Created + Location + the stored resource
 ```
 
-If the chart copy (step 3) fails, the form is **still saved** with `EHR_SYNC_STATUS = 'FAILED'`, so nothing is lost. If step 4 fails, the caller gets `502` and should save again.
+There is no separate copy to the EHR chart: the saved row is the EHR's copy. If step 3 fails, the caller gets `502` and should save again.
 
 #### Where to store it: the EHR's Oracle database, through the EHR data API
 
@@ -448,7 +447,7 @@ Web API the Payer Gateway uses for its tables (the EHR data API, see the gateway
 
 Field mapping (FHIR QuestionnaireResponse -> client body): `id` -> `ResponseID`, `subject` (Patient/{id}) -> `PatientID`,
 DTR `qr-context` order reference -> `OrderID`, `qr-context` Coverage reference -> `CoverageID`, `questionnaire` (without `|version`) -> `QuestionnaireURL`,
-`status` -> `Status`, the whole resource JSON -> `ResourceJSON`, chart copy id / state -> `EHRResponseID` / `EHRSyncStatus`, save time (UTC) -> `LastUpdatedUTC`.
+`status` -> `Status`, the whole resource JSON -> `ResourceJSON`, save time (UTC) -> `LastUpdatedUTC`.
 
 The row is `QuestionnaireResponseRecord` as camelCase JSON; every property is one column (`resourceJson` ↔ `RESOURCE_JSON`).
 The complete FHIR JSON is kept as text in a CLOB because the payer must receive the form **unchanged** (PAS / CDex);
@@ -465,8 +464,6 @@ Table (created by the EHR team with the gateway's `PayerGatewayWebAPI/Database/0
 | `QUESTIONNAIRE_URL` | VARCHAR2(1000) | payer questionnaire canonical |
 | `STATUS` | VARCHAR2(20) | in-progress / completed / amended / ... |
 | `RESOURCE_JSON` | CLOB, `IS JSON` | the complete FHIR resource |
-| `EHR_RESPONSE_ID` | VARCHAR2(64) | id of the EHR copy (for updates) |
-| `EHR_SYNC_STATUS` | VARCHAR2(10) | PENDING / SENT / FAILED |
 | `LAST_UPDATED_UTC` | TIMESTAMP (UTC) | |
 
 Settings:
@@ -578,7 +575,7 @@ What the EHR receives (`POST api/patients/pat-1/questionnaire-responses`), one r
 **Why we use PUT.** DTR apps save several times: first as `in-progress` while the clinician works, then `completed` when they submit. Each save must replace the same form. `PUT` with the form's id is FHIR's "update" (or "create with a client-chosen id"). The Payer Gateway's test script and most DTR apps use `PUT`.
 
 - If the id is new, the form is created and the response is **201**.
-- If the id exists, the form is replaced and the response is **200**. The EHR copy is updated too (the stored `EHR_RESPONSE_ID` is reused).
+- If the id exists, the form is replaced and the response is **200**.
 - If the body has an `id`, it must equal the URL id, otherwise **400**.
 
 **Scenario.** The clinician opens the Retacrit (ESA) form at 10:50 and the app saves `qr-retacrit-1` as `in-progress`. At 11:00 they tick the attestation and submit, and the app `PUT`s the same id with `status: completed`. Later the gateway builds the PAS request for `ord-1-retacrit`, finds `qr-retacrit-1` and attaches it.
@@ -907,4 +904,3 @@ Each class lives in its own file, with the same name as the class.
 - Make sure every facility location in the EHR has its NPI (payers identify the requesting facility by it), and every order has the location of its facility.
 - Use `Storage:SmartStore = EhrApi` when the API runs on more than one server (launches, codes and tokens are then in the EHR database).
 - Expose only `/fhir/r4/*` publicly. Keep `/internal/*` private.
-- Add a small job that re-sends forms with `EHR_SYNC_STATUS = 'FAILED'` to the EHR.

@@ -39,14 +39,6 @@ public class QuestionnaireResponseRecord
     [JsonPropertyName("ResourceJSON")]
     public string ResourceJson { get; set; } = string.Empty;
 
-    /// <summary>Not used any more (it was the id of a separate chart copy). Null for new forms; the value of an older form is kept.</summary>
-    [JsonPropertyName("EHRResponseID")]
-    public string? EhrResponseId { get; set; }
-
-    /// <summary>Always "SENT": the saved row is the EHR's copy. Older rows may have PENDING or FAILED.</summary>
-    [JsonPropertyName("EHRSyncStatus")]
-    public string EhrSyncStatus { get; set; } = "PENDING";
-
     /// <summary>When the row was last written (UTC).</summary>
     [JsonPropertyName("LastUpdatedUTC")]
     public DateTime LastUpdatedUtc { get; set; } = DateTime.UtcNow;

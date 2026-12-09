@@ -50,16 +50,6 @@ public class QuestionnaireResponseRow
     [JsonPropertyName("ResourceJSON")]
     public string ResourceJson { get; set; } = string.Empty;
 
-    /// <summary>Id of the readable chart copy in the EHR, if the EHR keeps one. Column EHR_RESPONSE_ID, VARCHAR2(64).</summary>
-    /// <example>qr-1</example>
-    [JsonPropertyName("EHRResponseID")]
-    public string? EhrResponseId { get; set; }
-
-    /// <summary>State of that chart copy: PENDING | SENT | FAILED. Column EHR_SYNC_STATUS, VARCHAR2(10).</summary>
-    /// <example>SENT</example>
-    [JsonPropertyName("EHRSyncStatus")]
-    public string EhrSyncStatus { get; set; } = "PENDING";
-
     /// <summary>When the row was last saved (UTC, ISO-8601 with Z). The list is sorted on it, newest first. Column LAST_UPDATED_UTC, TIMESTAMP.</summary>
     /// <example>2026-10-07T18:36:05.5092373Z</example>
     [Required]

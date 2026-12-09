@@ -702,8 +702,7 @@ public class PatientsController : ControllerBase
     /// <summary>Stores the readable copy of a new DTR form in the patient's chart (called by the FHIR API).</summary>
     /// <remarks>
     /// The FHIR API calls this after it saved the form in table PA_QUESTIONNAIRE_RESPONSE, so the clinician can see the answers in the chart.
-    /// The EHR creates responseId and returns the stored form; the FHIR API keeps that id (column EHR_RESPONSE_ID) and uses it for later updates.
-    /// If the call fails the form is still saved (EHR_SYNC_STATUS = FAILED) and can be copied again later.
+    /// Not called by the FHIR API any more (the separate chart copy was removed); kept only for the mock EHR UI.
     /// </remarks>
     /// <param name="id" example="pat-1">EHR patient id, e.g. pat-1.</param>
     /// <param name="response">Required. The form: answers in plain JSON, plus the complete FHIR JSON in fhirJson.</param>

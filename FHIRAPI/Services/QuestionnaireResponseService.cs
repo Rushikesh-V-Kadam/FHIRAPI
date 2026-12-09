@@ -88,11 +88,7 @@ public class QuestionnaireResponseService
             CoverageId = coverageId ?? existing?.CoverageId,
             QuestionnaireUrl = form.Questionnaire?.Split('|')[0],
             Status = form.Status,
-            ResourceJson = fullJson,
-            // CLIENT-EHR: EHRResponseID and EHRSyncStatus stay in the client's table and API. They described the separate
-            // chart copy, which no longer exists: a saved row is always in the EHR, so the status is SENT.
-            EhrResponseId = existing?.EhrResponseId,
-            EhrSyncStatus = "SENT"
+            ResourceJson = fullJson
         };
 
         // 2. Store (EHR database through the EHR data API, or memory) -------------------------------

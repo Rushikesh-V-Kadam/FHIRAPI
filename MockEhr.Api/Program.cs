@@ -5,7 +5,6 @@
 //   - the read APIs the FHIR API converts to FHIR (patients, insurance, orders, clinical data, documents)
 //   - the EHR data API (api/prior-auth-data): the Payer Gateway and the FHIR API keep all their data
 //     in the EHR database and read / save it through these endpoints (PriorAuthDataController)
-//   - the chart copy of DTR questionnaire responses written by the FHIR API
 //   - add / edit APIs used by the React EHR app (mock-ehr-ui)
 // Data is kept in the Data folder, one JSON file per resource (patients.json, orders.json ...). On the first start
 // (and on POST /api/admin/reset) the test data in Data/TestData is copied there.
