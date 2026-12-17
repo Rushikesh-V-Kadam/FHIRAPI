@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using FHIRAPI.Configuration;
@@ -18,6 +19,7 @@ namespace FHIRAPI.Controllers;
 /// The fixed route here always wins over FhirUnsupportedTypeController's {type}/{id} route.
 /// </summary>
 [ApiController]
+[AllowAnonymous]   // public even when Authentication:Enabled is true: the SMART specification requires it
 [Route("fhir/r4/.well-known")]
 [Produces(FhirMediaTypes.Json)]
 [Tags("SMART App Launch - discovery (.well-known/smart-configuration)")]

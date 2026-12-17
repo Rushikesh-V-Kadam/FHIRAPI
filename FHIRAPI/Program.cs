@@ -9,8 +9,13 @@
 //   /fhir/r4/QuestionnaireResponse[/{id}]      save / read DTR forms
 //   /fhir/r4/.well-known/smart-configuration   SMART App Launch discovery (points SMART DTR apps to the IdP)
 //
-// No authentication: there are no access checks, tokens or SMART login in this API. TODO: the authentication
-// mechanism is not decided yet; add it here when it is (keep the API on the internal network until then).
+// Authentication (switch: Authentication:Enabled; false = no token check, until the client registers the apps in Entra ID).
+// When enabled: Azure Entra ID (Azure AD). Every FHIR endpoint needs "Authorization: Bearer <access token>" issued by
+// the client's Entra ID tenant for this API (appsettings section "AzureAd"). The token is checked by Microsoft.Identity.Web
+// (signature, issuer, audience, lifetime). Callers get the token themselves, e.g. the Payer Gateway with the client
+// credentials flow (MSAL ConfidentialClientApplication). Public without a token: .well-known/smart-configuration
+// (the SMART specification requires it), Swagger UI and "/".
+// This API does not log anyone in and has no token endpoint of its own: Entra ID issues the tokens.
 //
 // FHIR R4 only (4.0.1): the version the Da Vinci guides, CMS-0057-F and the Payer Gateway use.
 //
@@ -18,7 +23,9 @@
 // This file only wires things together; each class has its own file and comments.
 // =====================================================================================================
 
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc.Formatters;
+using Microsoft.Identity.Web;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using FHIRAPI.Configuration;
@@ -40,6 +47,23 @@ builder.Services.Configure<FhirServerSettings>(configuration.GetSection(FhirServ
 // SMART discovery values served at /fhir/r4/.well-known/smart-configuration (client's IdP: Azure Entra ID)
 builder.Services.Configure<SmartConfigurationSettings>(configuration.GetSection(SmartConfigurationSettings.SectionName));
 var storageSettings = configuration.GetSection(StorageSettings.SectionName).Get<StorageSettings>() ?? new StorageSettings();
+// security on / off (read once at startup)
+var authenticationSettings = configuration.GetSection(AuthenticationSettings.SectionName).Get<AuthenticationSettings>() ?? new AuthenticationSettings();
+
+// ---------------------------------------------------------------- 1b. authentication: Azure Entra ID bearer tokens
+// Validates the "Authorization: Bearer ..." token of each call against the "AzureAd" section (Instance, TenantId,
+// ClientId, Audience). AllowWebApiToBeAuthorizedByACL = true: tokens of applications (client credentials flow) are
+// accepted without an app role; Entra ID only issues them to applications allowed for this API.
+// Only when Authentication:Enabled is true; then every controller needs a valid token (MapControllers below),
+// except .well-known/smart-configuration ([AllowAnonymous]).
+if (authenticationSettings.Enabled)
+{
+    builder.Services
+        .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        .AddMicrosoftIdentityWebApi(configuration.GetSection("AzureAd"));
+}
+// No scope or role rules yet: a valid token is enough. TODO: per-endpoint scope rules (e.g. patient/Patient.rs) go here.
+builder.Services.AddAuthorization();
 
 // ---------------------------------------------------------------- 2. EHR REST client
 builder.Services.AddTransient<CorrelationIdHandler>();
@@ -88,8 +112,17 @@ builder.Services.AddSwaggerGen(options =>
     {
         Title = "FHIR API",
         Version = "v1",
-        Description = "FHIR R4 view of the EHR. Sections show who calls each endpoint: payers during CRD, payer DTR apps, and the Payer Gateway. No authentication."
+        Description = "FHIR R4 view of the EHR. Sections show who calls each endpoint: payers during CRD, payer DTR apps, and the Payer Gateway. "
+            + (authenticationSettings.Enabled
+                ? "Authentication: Azure Entra ID bearer token (click Authorize and paste an access token for this API, without the word Bearer). "
+                  + ".well-known/smart-configuration needs no token."
+                : "Authentication is switched off (Authentication:Enabled = false): no token is needed.")
     });
+    // "Authorize" button in Swagger UI (only when security is on): sends the pasted token as "Authorization: Bearer <token>"
+    if (authenticationSettings.Enabled)
+    {
+        SwaggerBearerSetup.AddBearerToken(options);
+    }
     var xmlFile = Path.Combine(AppContext.BaseDirectory, "FHIRAPI.xml");
     if (File.Exists(xmlFile)) options.IncludeXmlComments(xmlFile);
     // a property that can never be null (C# "string", not "string?") is not shown as "nullable"
@@ -104,7 +137,19 @@ app.UseExceptionHandler();
 app.UseSwagger();
 app.UseSwaggerUI(SwaggerUiSetup.Configure);
 app.UseCors();
-app.MapControllers();
+if (authenticationSettings.Enabled)
+{
+    app.UseAuthentication();   // reads and checks the bearer token
+    app.UseAuthorization();    // 401 when the token is missing or not valid
+    // every controller needs a token, except the ones marked [AllowAnonymous] (.well-known/smart-configuration)
+    app.MapControllers().RequireAuthorization();
+    app.Logger.LogInformation("Authentication is ON: Azure Entra ID bearer token required.");
+}
+else
+{
+    app.MapControllers();
+    app.Logger.LogWarning("Authentication is OFF (Authentication:Enabled = false): no token is checked. Turn it on once the Entra ID apps are registered.");
+}
 app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
 
 app.Run();

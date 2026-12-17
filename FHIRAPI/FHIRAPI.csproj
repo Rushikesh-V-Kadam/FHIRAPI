@@ -19,6 +19,9 @@
   <ItemGroup>
     <!-- Swagger UI (testing and documentation only) -->
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.2.3" />
+    <!-- Azure Entra ID (Azure AD) bearer token validation: AddMicrosoftIdentityWebApi in Program.cs.
+         TODO: update to the latest stable version in NuGet Package Manager before the build. -->
+    <PackageReference Include="Microsoft.Identity.Web" Version="3.8.2" />
   </ItemGroup>
 
 </Project>
